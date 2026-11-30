@@ -24,7 +24,12 @@ import {
   MapPin,
   Sparkles,
   Download,
-  RefreshCw
+  RefreshCw,
+  ArrowRight,
+  Route,
+  Activity,
+  FileCheck,
+  Warehouse
 } from 'lucide-react';
 import Link from 'next/link';
 
@@ -32,6 +37,8 @@ export default function HomePage() {
   const {
     filteredShipments,
     shipments,
+    warehouses,
+    vehicles,
     filters,
     setFilters,
     resetFilters,
@@ -67,27 +74,27 @@ export default function HomePage() {
   }, []);
 
   return (
-    <div ref={pageRef} className="space-y-8">
+    <div ref={pageRef} className="space-y-12">
 
-      {/* Asymmetric Split Hero — copy left, interactive Three.js 3D freight network right */}
+      {/* 1. Asymmetric Split Hero — Cargo Fleet Command + Interactive Three.js 3D Network */}
       <section className="rounded-2xl p-6 sm:p-10 border border-white/[0.08] bg-slate-900/90">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
-          <div className="lg:col-span-6 space-y-5">
+          <div className="lg:col-span-6 space-y-6">
             <div className="inline-flex items-center gap-2 text-xs font-medium text-amber-400">
               <span className="w-2 h-2 rounded-full bg-amber-400" aria-hidden="true" />
-              <span>Fleet dispatch &amp; route control</span>
+              <span>Cargo fleet management &amp; dispatch</span>
             </div>
 
-            <h1 className="text-3xl sm:text-4xl font-semibold tracking-tight text-slate-50 leading-tight">
-              Real-Time Logistics &amp; Fleet Dispatching
+            <h1 className="text-3xl sm:text-5xl font-semibold tracking-tight text-slate-50 leading-[1.12]">
+              Control every route, truck, and cargo milestone
             </h1>
 
             <p className="text-sm sm:text-base text-slate-300 leading-relaxed max-w-xl">
-              Coordinate delivery routes, monitor truck telemetry, assign drivers, and verify proof of delivery from one dispatch board.
+              Real-time fleet telematics, automated driver-to-vehicle matching, hub capacity balancing, and verified Proof of Delivery in one unified operations platform.
             </p>
 
-            {/* Single Clear Primary Call to Action */}
-            <div className="flex flex-wrap items-center gap-4 pt-1">
+            {/* Primary CTA + Secondary Anchor */}
+            <div className="flex flex-wrap items-center gap-3 pt-1">
               {role === 'admin' ? (
                 <button
                   onClick={() => setIsCreateModalOpen(true)}
@@ -113,12 +120,129 @@ export default function HomePage() {
                   Track Your Shipment
                 </Link>
               )}
+
+              <a
+                href="#dispatch-board"
+                className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl text-sm font-medium text-slate-200 hover:text-white bg-slate-950/80 hover:bg-slate-800 border border-white/[0.08] transition-colors"
+              >
+                Live Dispatch Board
+                <ArrowRight className="w-4 h-4 text-slate-400" strokeWidth={1.75} />
+              </a>
+            </div>
+
+            {/* Grounded Operational Proof Strip */}
+            <div className="grid grid-cols-3 gap-4 pt-4 border-t border-white/[0.08]">
+              <div>
+                <p className="text-lg font-semibold text-slate-50 tabular-nums">{shipments.length}</p>
+                <p className="text-xs text-slate-400">Active &amp; recent loads</p>
+              </div>
+              <div>
+                <p className="text-lg font-semibold text-slate-50 tabular-nums">{vehicles.length}</p>
+                <p className="text-xs text-slate-400">Tracked fleet units</p>
+              </div>
+              <div>
+                <p className="text-lg font-semibold text-slate-50 tabular-nums">{warehouses.length}</p>
+                <p className="text-xs text-slate-400">Regional cargo hubs</p>
+              </div>
             </div>
           </div>
 
           <div className="lg:col-span-6">
             <Fleet3DScene />
           </div>
+        </div>
+      </section>
+
+      {/* 2. Cargo Operations Capabilities Grid */}
+      <section className="scroll-reveal-section space-y-5">
+        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2">
+          <div>
+            <h2 className="text-xl sm:text-2xl font-semibold text-slate-50 tracking-tight">
+              Built for dispatchers, drivers, and consignees
+            </h2>
+            <p className="text-sm text-slate-400 mt-1">
+              Every stage of freight execution tracked from origin dock to signed delivery.
+            </p>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+          {[
+            {
+              icon: Route,
+              title: 'Smart Route Dispatch',
+              desc: 'Auto-match roadworthy vehicles and on-duty drivers by origin hub and fuel/health thresholds.',
+              accent: 'text-amber-400'
+            },
+            {
+              icon: Activity,
+              title: 'Live Fleet Telemetry',
+              desc: 'Monitor fuel levels, engine health ratings, mileage, and maintenance schedules in real time.',
+              accent: 'text-cyan-400'
+            },
+            {
+              icon: Warehouse,
+              title: 'Hub Capacity Sync',
+              desc: 'Automatically balance warehouse tonnage and active shipment counts on dispatch and delivery.',
+              accent: 'text-emerald-400'
+            },
+            {
+              icon: FileCheck,
+              title: 'Verified Proof of Delivery',
+              desc: 'Capture digital recipient signoffs, timestamps, and inspection notes directly from the driver portal.',
+              accent: 'text-slate-200'
+            }
+          ].map((item, idx) => {
+            const Icon = item.icon;
+            return (
+              <div
+                key={idx}
+                className="p-5 rounded-2xl bg-slate-900/90 border border-white/[0.08] space-y-3"
+              >
+                <div className="w-9 h-9 rounded-xl bg-slate-950 border border-white/[0.08] flex items-center justify-center">
+                  <Icon className={`w-4 h-4 ${item.accent}`} strokeWidth={1.75} />
+                </div>
+                <h3 className="text-sm font-semibold text-slate-100">{item.title}</h3>
+                <p className="text-xs text-slate-400 leading-relaxed">{item.desc}</p>
+              </div>
+            );
+          })}
+        </div>
+      </section>
+
+      {/* 3. How Cargo Dispatch Works */}
+      <section className="scroll-reveal-section rounded-2xl p-6 sm:p-8 bg-slate-900/90 border border-white/[0.08] space-y-6">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <h2 className="text-lg sm:text-xl font-semibold text-slate-50">
+            Three-step freight workflow
+          </h2>
+          <span className="text-xs font-mono text-slate-400">Origin → Transit → POD</span>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          {[
+            {
+              step: '01',
+              title: 'Create & Validate Load',
+              detail: 'Enter cargo weight, priority SLA, and consignee details with automatic tracking code generation.'
+            },
+            {
+              step: '02',
+              title: 'Assign & Monitor Fleet',
+              detail: 'Dispatch manually or auto-assign the best local truck and driver while tracking live GPS checkpoints.'
+            },
+            {
+              step: '03',
+              title: 'Deliver & Export Audit',
+              detail: 'Record signed Proof of Delivery, release fleet units back to idle, and export CSV dispatch logs.'
+            }
+          ].map((s) => (
+            <div key={s.step} className="p-4 rounded-xl bg-slate-950/70 border border-white/[0.06] space-y-2">
+              <span className="text-xs font-mono font-semibold text-amber-400 tabular-nums">{s.step}</span>
+              <h3 className="text-sm font-semibold text-slate-100">{s.title}</h3>
+              <p className="text-xs text-slate-400 leading-relaxed">{s.detail}</p>
+            </div>
+          ))}
         </div>
       </section>
 
@@ -169,7 +293,7 @@ export default function HomePage() {
       </div>
 
       {/* Active Shipments Section */}
-      <div className="scroll-reveal-section space-y-6">
+      <div id="dispatch-board" className="scroll-reveal-section space-y-6">
 
         {/* Controls & Filter Bar */}
         <div className="flex flex-col sm:flex-row gap-4 items-stretch sm:items-center justify-between bg-slate-900/60 p-4 rounded-3xl border border-slate-800 backdrop-blur-xl">
