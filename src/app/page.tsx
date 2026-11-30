@@ -38,61 +38,53 @@ export default function HomePage() {
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
 
   return (
-    <div className="space-y-12">
+    <div className="space-y-8">
 
-      {/* Hero Banner */}
-      <section className="relative rounded-3xl overflow-hidden p-8 sm:p-12 border border-slate-800 bg-gradient-to-br from-slate-900 via-amber-950/30 to-slate-900 shadow-2xl">
-
-        {/* Ambient Glow */}
-        <div className="absolute -top-24 -right-24 w-96 h-96 bg-amber-500/10 rounded-full blur-3xl pointer-events-none" />
-        <div className="absolute -bottom-24 -left-24 w-96 h-96 bg-cyan-500/10 rounded-full blur-3xl pointer-events-none" />
-
-        <div className="relative z-10 max-w-3xl space-y-6">
-
-          <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-semibold bg-amber-500/10 text-amber-300 border border-amber-500/20">
-            <Sparkles className="w-3.5 h-3.5 text-amber-400" />
-            <span>End-to-End Delivery Fleet Control Center</span>
+      {/* Hero Banner — quiet surface, crisp type, single primary action */}
+      <section className="rounded-2xl p-6 sm:p-10 border border-white/[0.08] bg-slate-900/90">
+        <div className="max-w-3xl space-y-5">
+          <div className="inline-flex items-center gap-2 text-xs font-medium text-amber-400">
+            <span className="w-2 h-2 rounded-full bg-amber-400" aria-hidden="true" />
+            <span>Fleet dispatch &amp; route control</span>
           </div>
 
-          <h1 className="text-3xl sm:text-5xl font-extrabold tracking-tight text-white leading-tight">
-            Real-Time Logistics & <span className="bg-gradient-to-r from-amber-400 via-orange-400 to-cyan-400 bg-clip-text text-transparent">Fleet Dispatching</span>
+          <h1 className="text-3xl sm:text-4xl font-semibold tracking-tight text-slate-50 leading-tight">
+            Real-Time Logistics &amp; Fleet Dispatching
           </h1>
 
-          <p className="text-sm sm:text-base text-slate-300 leading-relaxed">
-            FleetFlow provides complete operational command over delivery routes, truck telemetry, driver assignments, and automated proof of delivery.
+          <p className="text-sm sm:text-base text-slate-300 leading-relaxed max-w-2xl">
+            Coordinate delivery routes, monitor truck telemetry, assign drivers, and verify proof of delivery from one dispatch board.
           </p>
 
           {/* Single Clear Primary Call to Action */}
-          <div className="flex flex-wrap items-center gap-4 pt-2">
+          <div className="flex flex-wrap items-center gap-4 pt-1">
             {role === 'admin' ? (
               <button
                 onClick={() => setIsCreateModalOpen(true)}
-                className="flex items-center gap-2 px-6 py-3 rounded-2xl text-sm font-bold bg-gradient-to-r from-amber-500 to-orange-600 text-white shadow-lg shadow-amber-500/25 hover:brightness-110 transition-all"
+                className="cursor-pointer inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-semibold bg-amber-500 hover:bg-amber-400 text-slate-950 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-900"
               >
-                <PlusCircle className="w-4 h-4" />
+                <PlusCircle className="w-4 h-4" strokeWidth={1.75} />
                 Dispatch New Shipment
               </button>
             ) : role === 'driver' ? (
               <Link
                 href="/driver/dashboard"
-                className="flex items-center gap-2 px-6 py-3 rounded-2xl text-sm font-bold bg-gradient-to-r from-amber-500 to-orange-600 text-white shadow-lg shadow-amber-500/25 hover:brightness-110 transition-all"
+                className="cursor-pointer inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-semibold bg-amber-500 hover:bg-amber-400 text-slate-950 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-900"
               >
-                <UserCheck className="w-4 h-4" />
+                <UserCheck className="w-4 h-4" strokeWidth={1.75} />
                 Open Driver Portal
               </Link>
             ) : (
               <Link
                 href="/track"
-                className="flex items-center gap-2 px-6 py-3 rounded-2xl text-sm font-bold bg-gradient-to-r from-cyan-500 to-teal-600 text-white shadow-lg shadow-cyan-500/25 hover:brightness-110 transition-all"
+                className="cursor-pointer inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-semibold bg-amber-500 hover:bg-amber-400 text-slate-950 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-900"
               >
-                <Navigation className="w-4 h-4" />
+                <Navigation className="w-4 h-4" strokeWidth={1.75} />
                 Track Your Shipment
               </Link>
             )}
           </div>
-
         </div>
-
       </section>
 
       {/* Role Notice Banners */}

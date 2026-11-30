@@ -45,8 +45,16 @@ export const ShipmentCard: React.FC<ShipmentCardProps> = ({ shipment, onSelect }
 
   return (
     <div
+      role="button"
+      tabIndex={0}
       onClick={() => onSelect(shipment)}
-      className="group relative bg-slate-900/60 hover:bg-slate-900/90 border border-slate-800/80 hover:border-amber-500/40 rounded-3xl p-6 backdrop-blur-xl transition-all duration-300 shadow-lg hover:shadow-2xl hover:shadow-amber-500/10 cursor-pointer flex flex-col justify-between"
+      onKeyDown={(e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          onSelect(shipment);
+        }
+      }}
+      className="group relative bg-slate-900/90 hover:bg-slate-900 border border-white/[0.08] hover:border-amber-500/40 rounded-2xl p-5 transition-colors cursor-pointer flex flex-col justify-between focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-500"
     >
       
       <div>

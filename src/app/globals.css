@@ -45,6 +45,19 @@
   animation: fadeIn 0.25s ease-out forwards;
 }
 
+@media (prefers-reduced-motion: reduce) {
+  .animate-slide-up,
+  .animate-fade-in {
+    animation: none !important;
+  }
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
 body {
   background-color: #090d16;
   color: #f8fafc;

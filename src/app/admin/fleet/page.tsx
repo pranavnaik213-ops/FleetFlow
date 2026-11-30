@@ -51,7 +51,7 @@ export default function FleetAdminPage() {
     if (!newDriverName.trim() || !newDriverPhone.trim() || !newDriverLicense.trim()) return;
     addDriver({
       name: newDriverName.trim(),
-      photo: '🚚',
+      photo: newDriverName.trim().slice(0, 2).toUpperCase(),
       phone: newDriverPhone.trim(),
       licenseNumber: newDriverLicense.trim().toUpperCase()
     });
@@ -371,10 +371,12 @@ export default function FleetAdminPage() {
                     
                     <td className="p-4">
                       <div className="flex items-center gap-3">
-                        <span className="text-2xl">{d.photo}</span>
+                        <span className="w-8 h-8 rounded-lg bg-slate-800 border border-white/[0.08] flex items-center justify-center text-xs font-semibold text-amber-400">
+                          {d.name.split(' ').map((n) => n[0]).join('').slice(0, 2)}
+                        </span>
                         <div>
-                          <p className="font-bold text-slate-100">{d.name}</p>
-                          <p className="text-[10px] text-slate-400">ID: {d.id}</p>
+                          <p className="font-semibold text-slate-100">{d.name}</p>
+                          <p className="text-[11px] text-slate-400 font-mono">ID: {d.id}</p>
                         </div>
                       </div>
                     </td>
