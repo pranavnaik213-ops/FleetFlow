@@ -5,45 +5,42 @@ import { useFleetContext } from '@/context/FleetContext';
 import { Truck, Navigation, CheckCircle2, Clock, Gauge, Scale } from 'lucide-react';
 
 export const FleetTelemetryCards: React.FC = () => {
-  const { shipments, vehicles, drivers } = useFleetContext();
+  const { shipments, vehicles, getFleetAnalytics } = useFleetContext();
+  const analytics = getFleetAnalytics();
 
-  const activeShipments = shipments.filter((s) => s.status !== 'Delivered').length;
   const inTransitCount = shipments.filter((s) => s.status === 'In Transit').length;
-  const deliveredCount = shipments.filter((s) => s.status === 'Delivered').length;
-
-  const totalCargoWeightTons = (
-    shipments.reduce((sum, s) => sum + s.weightKg, 0) / 1000
-  ).toFixed(1);
+  const totalCargoWeightTons = (analytics.totalWeightInTransitKg / 1000).toFixed(1);
 
   const activeVehicles = vehicles.filter((v) => v.status === 'On Route').length;
-  const fleetUtilizationRate = Math.round((activeVehicles / vehicles.length) * 100);
+  const fleetUtilizationRate =
+    vehicles.length > 0 ? Math.round((activeVehicles / vehicles.length) * 100) : 0;
 
   const STATS = [
     {
       title: 'Active Shipments',
-      value: activeShipments,
-      subtitle: `${inTransitCount} vehicles currently in transit`,
+      value: analytics.activeShipments,
+      subtitle: `${inTransitCount} in transit · ${analytics.delayedShipments} delayed`,
       icon: Navigation,
       color: 'from-amber-500/20 to-orange-500/20 text-amber-400 border-amber-500/30'
     },
     {
       title: 'Fleet Utilization',
       value: `${fleetUtilizationRate}%`,
-      subtitle: `${activeVehicles} of ${vehicles.length} trucks on route`,
+      subtitle: `${activeVehicles} of ${vehicles.length} trucks on route · ${analytics.maintenanceVehiclesCount} in maint.`,
       icon: Gauge,
       color: 'from-cyan-500/20 to-teal-500/20 text-cyan-400 border-cyan-500/30'
     },
     {
       title: 'On-Time Delivery Rate',
-      value: '98.4%',
-      subtitle: 'Based on SLA arrival windows',
+      value: `${analytics.averageDriverOnTimeRate}%`,
+      subtitle: `Hub utilization: ${analytics.warehouseUtilizationPercent}%`,
       icon: CheckCircle2,
       color: 'from-emerald-500/20 to-teal-500/20 text-emerald-400 border-emerald-500/30'
     },
     {
-      title: 'Total Freight Weight',
+      title: 'Active Freight Weight',
       value: `${totalCargoWeightTons} Tons`,
-      subtitle: 'Dispatched cargo volume',
+      subtitle: `${analytics.deliveredShipments} delivered · ${analytics.cancelledShipments} cancelled`,
       icon: Scale,
       color: 'from-violet-500/20 to-purple-500/20 text-violet-300 border-violet-500/30'
     }

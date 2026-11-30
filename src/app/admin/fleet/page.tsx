@@ -2,12 +2,64 @@
 
 import React, { useState } from 'react';
 import { useFleetContext } from '@/context/FleetContext';
-import { VehicleStatus, DriverStatus } from '@/types';
-import { Truck, Layers, Fuel, HeartPulse, UserCheck, ShieldCheck, Gauge, Wrench } from 'lucide-react';
+import { VehicleStatus, Vehicle } from '@/types';
+import { Truck, Layers, Fuel, HeartPulse, UserCheck, ShieldCheck, Gauge, Wrench, PlusCircle } from 'lucide-react';
 
 export default function FleetAdminPage() {
-  const { vehicles, drivers, updateVehicleStatus } = useFleetContext();
+  const {
+    vehicles,
+    drivers,
+    updateVehicleStatus,
+    refuelVehicle,
+    completeMaintenance,
+    addVehicle,
+    addDriver
+  } = useFleetContext();
   const [activeTab, setActiveTab] = useState<'vehicles' | 'drivers'>('vehicles');
+  const [showAddVehicle, setShowAddVehicle] = useState(false);
+  const [showAddDriver, setShowAddDriver] = useState(false);
+
+  const [newPlate, setNewPlate] = useState('');
+  const [newModel, setNewModel] = useState('');
+  const [newType, setNewType] = useState<Vehicle['type']>('Heavy Cargo Truck');
+  const [newCity, setNewCity] = useState('');
+
+  const [newDriverName, setNewDriverName] = useState('');
+  const [newDriverPhone, setNewDriverPhone] = useState('');
+  const [newDriverLicense, setNewDriverLicense] = useState('');
+
+  const handleAddVehicle = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!newPlate.trim() || !newModel.trim() || !newCity.trim()) return;
+    addVehicle({
+      plateNumber: newPlate.trim().toUpperCase(),
+      model: newModel.trim(),
+      type: newType,
+      fuelPercent: 100,
+      healthPercent: 100,
+      mileageKm: 0,
+      locationCity: newCity.trim()
+    });
+    setNewPlate('');
+    setNewModel('');
+    setNewCity('');
+    setShowAddVehicle(false);
+  };
+
+  const handleAddDriver = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!newDriverName.trim() || !newDriverPhone.trim() || !newDriverLicense.trim()) return;
+    addDriver({
+      name: newDriverName.trim(),
+      photo: '🚚',
+      phone: newDriverPhone.trim(),
+      licenseNumber: newDriverLicense.trim().toUpperCase()
+    });
+    setNewDriverName('');
+    setNewDriverPhone('');
+    setNewDriverLicense('');
+    setShowAddDriver(false);
+  };
 
   return (
     <div className="space-y-8">
@@ -69,10 +121,61 @@ export default function FleetAdminPage() {
       {/* TAB 1: VEHICLES TELEMETRY TABLE */}
       {activeTab === 'vehicles' && (
         <div className="bg-slate-900/60 border border-slate-800 rounded-3xl p-6 backdrop-blur-xl space-y-6">
-          <div className="pb-3 border-b border-slate-800">
-            <h2 className="text-base font-bold text-slate-100">Vehicle Fleet Status & Telemetry</h2>
-            <p className="text-xs text-slate-400">Track fuel %, engine health rating, and current operational route status.</p>
+          <div className="pb-3 border-b border-slate-800 flex items-center justify-between gap-4">
+            <div>
+              <h2 className="text-base font-bold text-slate-100">Vehicle Fleet Status & Telemetry</h2>
+              <p className="text-xs text-slate-400">Track fuel %, engine health rating, and current operational route status.</p>
+            </div>
+            <button
+              onClick={() => setShowAddVehicle((v) => !v)}
+              className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold bg-amber-600 hover:bg-amber-500 text-white"
+            >
+              <PlusCircle className="w-3.5 h-3.5" />
+              Add Vehicle
+            </button>
           </div>
+
+          {showAddVehicle && (
+            <form onSubmit={handleAddVehicle} className="grid grid-cols-1 sm:grid-cols-5 gap-3 p-4 rounded-2xl bg-slate-950 border border-slate-800">
+              <input
+                type="text"
+                placeholder="Plate (e.g. TX-9042)"
+                value={newPlate}
+                onChange={(e) => setNewPlate(e.target.value)}
+                required
+                className="bg-slate-900 border border-slate-800 rounded-xl px-3 py-2 text-xs text-slate-200"
+              />
+              <input
+                type="text"
+                placeholder="Model (e.g. Volvo FH16)"
+                value={newModel}
+                onChange={(e) => setNewModel(e.target.value)}
+                required
+                className="bg-slate-900 border border-slate-800 rounded-xl px-3 py-2 text-xs text-slate-200"
+              />
+              <select
+                value={newType}
+                onChange={(e) => setNewType(e.target.value as Vehicle['type'])}
+                className="bg-slate-900 border border-slate-800 rounded-xl px-3 py-2 text-xs text-slate-200"
+              >
+                <option value="Heavy Cargo Truck">Heavy Cargo Truck</option>
+                <option value="Delivery Van">Delivery Van</option>
+                <option value="Electric Cargo">Electric Cargo</option>
+                <option value="Express Freighter">Express Freighter</option>
+              </select>
+              <input
+                type="text"
+                placeholder="Location City"
+                value={newCity}
+                onChange={(e) => setNewCity(e.target.value)}
+                required
+                className="bg-slate-900 border border-slate-800 rounded-xl px-3 py-2 text-xs text-slate-200"
+              />
+              <button type="submit" className="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold">
+                Save Vehicle
+              </button>
+            </form>
+          )}
 
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs text-slate-300">
@@ -160,15 +263,35 @@ export default function FleetAdminPage() {
                     </td>
 
                     <td className="p-4 text-right">
-                      <select
-                        value={v.status}
-                        onChange={(e) => updateVehicleStatus(v.id, e.target.value as VehicleStatus)}
-                        className="bg-slate-950 text-slate-200 border border-slate-800 rounded-xl px-2.5 py-1 text-xs outline-none cursor-pointer"
-                      >
-                        <option value="On Route">On Route</option>
-                        <option value="Idle">Idle</option>
-                        <option value="In Maintenance">In Maintenance</option>
-                      </select>
+                      <div className="flex items-center justify-end gap-2">
+                        {v.fuelPercent < 100 && (
+                          <button
+                            onClick={() => refuelVehicle(v.id)}
+                            className="px-2.5 py-1 rounded-xl bg-amber-500/10 hover:bg-amber-500/20 text-amber-300 border border-amber-500/30 text-[11px] font-semibold"
+                            title="Refuel to 100%"
+                          >
+                            Refuel
+                          </button>
+                        )}
+                        {(v.status === 'In Maintenance' || v.healthPercent < 100) && (
+                          <button
+                            onClick={() => completeMaintenance(v.id)}
+                            className="px-2.5 py-1 rounded-xl bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 text-[11px] font-semibold"
+                            title="Complete maintenance & restore 100% health"
+                          >
+                            Service
+                          </button>
+                        )}
+                        <select
+                          value={v.status}
+                          onChange={(e) => updateVehicleStatus(v.id, e.target.value as VehicleStatus)}
+                          className="bg-slate-950 text-slate-200 border border-slate-800 rounded-xl px-2.5 py-1 text-xs outline-none cursor-pointer"
+                        >
+                          <option value="On Route">On Route</option>
+                          <option value="Idle">Idle</option>
+                          <option value="In Maintenance">In Maintenance</option>
+                        </select>
+                      </div>
                     </td>
 
                   </tr>
@@ -183,10 +306,51 @@ export default function FleetAdminPage() {
       {/* TAB 2: DRIVERS DIRECTORY TABLE */}
       {activeTab === 'drivers' && (
         <div className="bg-slate-900/60 border border-slate-800 rounded-3xl p-6 backdrop-blur-xl space-y-6">
-          <div className="pb-3 border-b border-slate-800">
-            <h2 className="text-base font-bold text-slate-100">Driver Roster & SLA Ratings</h2>
-            <p className="text-xs text-slate-400">Driver profiles, active duty status, and historical on-time delivery rates.</p>
+          <div className="pb-3 border-b border-slate-800 flex items-center justify-between gap-4">
+            <div>
+              <h2 className="text-base font-bold text-slate-100">Driver Roster & SLA Ratings</h2>
+              <p className="text-xs text-slate-400">Driver profiles, active duty status, and historical on-time delivery rates.</p>
+            </div>
+            <button
+              onClick={() => setShowAddDriver((v) => !v)}
+              className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold bg-amber-600 hover:bg-amber-500 text-white"
+            >
+              <PlusCircle className="w-3.5 h-3.5" />
+              Add Driver
+            </button>
           </div>
+
+          {showAddDriver && (
+            <form onSubmit={handleAddDriver} className="grid grid-cols-1 sm:grid-cols-4 gap-3 p-4 rounded-2xl bg-slate-950 border border-slate-800">
+              <input
+                type="text"
+                placeholder="Driver Full Name"
+                value={newDriverName}
+                onChange={(e) => setNewDriverName(e.target.value)}
+                required
+                className="bg-slate-900 border border-slate-800 rounded-xl px-3 py-2 text-xs text-slate-200"
+              />
+              <input
+                type="text"
+                placeholder="Phone Number"
+                value={newDriverPhone}
+                onChange={(e) => setNewDriverPhone(e.target.value)}
+                required
+                className="bg-slate-900 border border-slate-800 rounded-xl px-3 py-2 text-xs text-slate-200"
+              />
+              <input
+                type="text"
+                placeholder="CDL License (e.g. CDL-88412)"
+                value={newDriverLicense}
+                onChange={(e) => setNewDriverLicense(e.target.value)}
+                required
+                className="bg-slate-900 border border-slate-800 rounded-xl px-3 py-2 text-xs text-slate-200"
+              />
+              <button type="submit" className="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold">
+                Save Driver
+              </button>
+            </form>
+          )}
 
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs text-slate-300">

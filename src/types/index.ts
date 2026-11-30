@@ -6,7 +6,8 @@ export type ShipmentStatus =
   | 'Picked Up'
   | 'In Transit'
   | 'Delivered'
-  | 'Delayed';
+  | 'Delayed'
+  | 'Cancelled';
 
 export type PriorityLevel = 'Standard' | 'Express' | 'Overnight' | 'Critical Freight';
 
@@ -45,6 +46,9 @@ export interface Shipment {
   estimatedArrival: string;
   currentLocation?: string;
   proofOfDelivery?: ProofOfDelivery;
+  delayReason?: string;
+  cancellationReason?: string;
+  cancelledAt?: string;
 }
 
 export interface Driver {
@@ -88,4 +92,17 @@ export interface FilterState {
   status: ShipmentStatus | 'All';
   priority: PriorityLevel | 'All';
   originCity: string | 'All';
+}
+
+export interface FleetAnalytics {
+  totalShipments: number;
+  activeShipments: number;
+  deliveredShipments: number;
+  delayedShipments: number;
+  cancelledShipments: number;
+  totalWeightInTransitKg: number;
+  averageDriverOnTimeRate: number;
+  warehouseUtilizationPercent: number;
+  lowFuelVehiclesCount: number;
+  maintenanceVehiclesCount: number;
 }

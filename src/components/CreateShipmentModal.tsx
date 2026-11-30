@@ -1,9 +1,10 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useRef } from 'react';
 import { useFleetContext } from '@/context/FleetContext';
 import { PriorityLevel } from '@/types';
 import { X, Navigation, Package, Truck, User, Send, MapPin } from 'lucide-react';
+import { trackEvent } from '@/lib/analytics';
 
 interface CreateShipmentModalProps {
   isOpen: boolean;
@@ -25,27 +26,58 @@ export const CreateShipmentModal: React.FC<CreateShipmentModalProps> = ({ isOpen
   const [driverId, setDriverId] = useState('');
   const [vehicleId, setVehicleId] = useState('');
   const [estimatedArrival, setEstimatedArrival] = useState('2026-09-03 16:00');
+  const [honeypot, setHoneypot] = useState('');
+  const [validationError, setValidationError] = useState<string | null>(null);
+  const lastSubmitRef = useRef<number>(0);
 
   if (!isOpen) return null;
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!consigneeName.trim() || !deliveryAddress.trim() || !cargoDescription.trim()) return;
+    setValidationError(null);
 
+    // Bot / spam protection: honeypot & rate-limit
+    if (honeypot.trim().length > 0) return;
+    const now = Date.now();
+    if (now - lastSubmitRef.current < 3000) {
+      setValidationError('Please wait a few seconds before submitting another shipment.');
+      return;
+    }
+
+    // Field validation
+    if (!senderName.trim() || !consigneeName.trim()) {
+      setValidationError('Sender and consignee names are required.');
+      return;
+    }
+    if (!/^[+\d\s().-]{7,20}$/.test(consigneePhone.trim())) {
+      setValidationError('Please enter a valid consignee phone number.');
+      return;
+    }
+    if (!deliveryAddress.trim() || !destinationCity.trim() || !cargoDescription.trim()) {
+      setValidationError('Delivery address, destination city, and cargo description are required.');
+      return;
+    }
+    const parsedWeight = Number(weightKg);
+    if (!Number.isFinite(parsedWeight) || parsedWeight <= 0 || parsedWeight > 40000) {
+      setValidationError('Cargo weight must be between 1 kg and 40,000 kg.');
+      return;
+    }
+
+    lastSubmitRef.current = now;
     const originWh = warehouses.find((w) => w.id === originWarehouseId);
     const assignedDriver = drivers.find((d) => d.id === driverId);
     const assignedVehicle = vehicles.find((v) => v.id === vehicleId);
 
     createShipment({
-      senderName,
+      senderName: senderName.trim(),
       originWarehouseId,
       originCity: originWh?.city || 'Chicago, IL',
-      consigneeName,
-      consigneePhone,
-      deliveryAddress,
-      destinationCity: destinationCity || 'Austin, TX',
-      cargoDescription,
-      weightKg: Number(weightKg),
+      consigneeName: consigneeName.trim(),
+      consigneePhone: consigneePhone.trim(),
+      deliveryAddress: deliveryAddress.trim(),
+      destinationCity: destinationCity.trim(),
+      cargoDescription: cargoDescription.trim(),
+      weightKg: parsedWeight,
       priority,
       driverId: assignedDriver?.id,
       driverName: assignedDriver?.name,
@@ -56,6 +88,7 @@ export const CreateShipmentModal: React.FC<CreateShipmentModalProps> = ({ isOpen
       estimatedArrival
     });
 
+    trackEvent('shipment_created', { priority, weight_kg: parsedWeight });
     onClose();
   };
 
@@ -84,6 +117,25 @@ export const CreateShipmentModal: React.FC<CreateShipmentModalProps> = ({ isOpen
 
         {/* Form Body */}
         <form onSubmit={handleSubmit} className="p-6 space-y-6 overflow-y-auto custom-scrollbar flex-1 text-xs">
+          {/* Honeypot field for bot/spam protection */}
+          <div className="hidden" aria-hidden="true">
+            <label htmlFor="companyWebsite">Company Website</label>
+            <input
+              id="companyWebsite"
+              name="companyWebsite"
+              type="text"
+              tabIndex={-1}
+              autoComplete="off"
+              value={honeypot}
+              onChange={(e) => setHoneypot(e.target.value)}
+            />
+          </div>
+
+          {validationError && (
+            <div role="alert" className="p-3 rounded-xl bg-rose-950/60 border border-rose-500/40 text-rose-200 text-xs font-semibold">
+              {validationError}
+            </div>
+          )}
           
           {/* Origin & Priority */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">

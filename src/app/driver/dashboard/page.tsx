@@ -19,6 +19,7 @@ import {
 
 export default function DriverDashboard() {
   const {
+    role,
     drivers,
     selectedDriverId,
     setSelectedDriverId,
@@ -39,6 +40,7 @@ export default function DriverDashboard() {
   const handlePodSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!activePodShipment || !recipientName.trim() || !signatureText.trim()) return;
+    if (role !== 'admin' && activePodShipment.driverId !== currentDriver.id) return;
 
     submitProofOfDelivery(activePodShipment.id, recipientName, signatureText, notes);
     setActivePodShipment(null);
@@ -73,21 +75,23 @@ export default function DriverDashboard() {
           </div>
         </div>
 
-        {/* Driver Selector */}
-        <div className="flex items-center gap-2 bg-slate-950 p-2 rounded-2xl border border-slate-800">
-          <span className="text-xs text-slate-400 font-medium pl-2">Driver Profile:</span>
-          <select
-            value={selectedDriverId}
-            onChange={(e) => setSelectedDriverId(e.target.value)}
-            className="bg-slate-900 text-orange-300 font-bold text-xs px-3 py-2 rounded-xl border border-slate-800 outline-none cursor-pointer"
-          >
-            {drivers.map((d) => (
-              <option key={d.id} value={d.id} className="bg-slate-900 text-slate-200">
-                {d.photo} {d.name}
-              </option>
-            ))}
-          </select>
-        </div>
+        {/* Driver Selector (admins only — drivers are locked to their authenticated ID) */}
+        {role === 'admin' && (
+          <div className="flex items-center gap-2 bg-slate-950 p-2 rounded-2xl border border-slate-800">
+            <span className="text-xs text-slate-400 font-medium pl-2">Driver Profile:</span>
+            <select
+              value={selectedDriverId}
+              onChange={(e) => setSelectedDriverId(e.target.value)}
+              className="bg-slate-900 text-orange-300 font-bold text-xs px-3 py-2 rounded-xl border border-slate-800 outline-none cursor-pointer"
+            >
+              {drivers.map((d) => (
+                <option key={d.id} value={d.id} className="bg-slate-900 text-slate-200">
+                  {d.photo} {d.name}
+                </option>
+              ))}
+            </select>
+          </div>
+        )}
 
       </div>
 

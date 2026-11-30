@@ -23,6 +23,8 @@ export const ShipmentCard: React.FC<ShipmentCardProps> = ({ shipment, onSelect }
         return 'bg-amber-500/10 text-amber-300 border-amber-500/30';
       case 'Pending Assignment':
         return 'bg-slate-800 text-slate-400 border-slate-700';
+      case 'Cancelled':
+        return 'bg-slate-900 text-slate-500 border-slate-700 line-through';
       default:
         return 'bg-rose-500/10 text-rose-400 border-rose-500/30';
     }

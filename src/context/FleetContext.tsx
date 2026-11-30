@@ -11,7 +11,8 @@ import {
   WarehouseHub,
   ProofOfDelivery,
   FilterState,
-  VehicleStatus
+  VehicleStatus,
+  FleetAnalytics
 } from '@/types';
 import {
   INITIAL_WAREHOUSES,
@@ -28,7 +29,10 @@ interface ToastState {
 
 interface FleetContextType {
   role: UserRole;
-  setRole: (role: UserRole) => void;
+  authenticated: boolean;
+  sessionEmail: string | null;
+  refreshSession: () => Promise<void>;
+  logout: () => Promise<void>;
   selectedDriverId: string;
   setSelectedDriverId: (id: string) => void;
   shipments: Shipment[];
@@ -46,7 +50,12 @@ interface FleetContextType {
     >
   ) => void;
   assignDriverAndVehicle: (shipmentId: string, driverId: string, vehicleId: string) => void;
+  unassignShipment: (shipmentId: string) => void;
+  reassignShipment: (shipmentId: string, driverId: string, vehicleId: string) => void;
+  autoAssignBestMatch: (shipmentId: string) => boolean;
   updateShipmentStatus: (shipmentId: string, status: ShipmentStatus, location?: string) => void;
+  reportDelay: (shipmentId: string, newEstimatedArrival: string, reason: string) => void;
+  cancelShipment: (shipmentId: string, reason: string) => void;
   submitProofOfDelivery: (
     shipmentId: string,
     recipientName: string,
@@ -54,6 +63,13 @@ interface FleetContextType {
     notes: string
   ) => void;
   updateVehicleStatus: (vehicleId: string, status: VehicleStatus) => void;
+  refuelVehicle: (vehicleId: string, amount?: number) => void;
+  completeMaintenance: (vehicleId: string) => void;
+  addDriver: (data: Omit<Driver, 'id' | 'totalDeliveries' | 'onTimeRate' | 'rating' | 'status'>) => void;
+  addVehicle: (data: Omit<Vehicle, 'id' | 'status'>) => void;
+  getFleetAnalytics: () => FleetAnalytics;
+  exportShipmentsToCsv: (targetShipments?: Shipment[]) => void;
+  resetDemoData: () => void;
   showToast: (message: string, type?: 'success' | 'info' | 'error') => void;
   removeToast: (id: number) => void;
   filteredShipments: Shipment[];
@@ -69,7 +85,9 @@ const DEFAULT_FILTERS: FilterState = {
 const FleetContext = createContext<FleetContextType | undefined>(undefined);
 
 export const FleetProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const [role, setRoleState] = useState<UserRole>('admin');
+  const [role, setRoleState] = useState<UserRole>('customer');
+  const [authenticated, setAuthenticated] = useState(false);
+  const [sessionEmail, setSessionEmail] = useState<string | null>(null);
   const [selectedDriverId, setSelectedDriverId] = useState<string>('drv-101');
   const [warehouses, setWarehouses] = useState<WarehouseHub[]>(INITIAL_WAREHOUSES);
   const [drivers, setDrivers] = useState<Driver[]>(INITIAL_DRIVERS);
@@ -79,14 +97,46 @@ export const FleetProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   const [toasts, setToasts] = useState<ToastState[]>([]);
   const [isLoaded, setIsLoaded] = useState(false);
 
-  // Load from localStorage on mount
-  useEffect(() => {
+  const refreshSession = async () => {
     try {
-      const savedRole = localStorage.getItem('fleetflow_role');
-      if (savedRole === 'admin' || savedRole === 'driver' || savedRole === 'customer') setRoleState(savedRole);
+      const res = await fetch('/api/auth/session', { cache: 'no-store' });
+      if (!res.ok) return;
+      const data = await res.json();
+      setAuthenticated(Boolean(data.authenticated));
+      setSessionEmail(data.email ?? null);
+      if (data.role === 'admin' || data.role === 'driver' || data.role === 'customer') {
+        setRoleState(data.role);
+      }
+      if (typeof data.driverId === 'string' && data.driverId) {
+        setSelectedDriverId(data.driverId);
+      }
+    } catch {
+      // Fail closed to least-privilege customer view
+      setAuthenticated(false);
+      setRoleState('customer');
+      setSessionEmail(null);
+    }
+  };
 
-      const savedDriverId = localStorage.getItem('fleetflow_driver_id');
-      if (savedDriverId) setSelectedDriverId(savedDriverId);
+  const logout = async () => {
+    try {
+      await fetch('/api/auth/logout', { method: 'POST' });
+    } catch {
+      // ignore network error
+    }
+    setAuthenticated(false);
+    setRoleState('customer');
+    setSessionEmail(null);
+    showToast('Signed out', 'info');
+  };
+
+  // Load verified session from server + operational demo data from localStorage
+  useEffect(() => {
+    refreshSession();
+    try {
+      // Clean up any legacy client-trusted role keys
+      localStorage.removeItem('fleetflow_role');
+      localStorage.removeItem('fleetflow_driver_id');
 
       const savedWh = localStorage.getItem('fleetflow_warehouses');
       if (savedWh) setWarehouses(JSON.parse(savedWh));
@@ -101,17 +151,15 @@ export const FleetProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       if (savedShipments) setShipments(JSON.parse(savedShipments));
     } catch (e) {
       console.error('Error loading data from localStorage', e);
-    } fontally: {
+    } finally {
       setIsLoaded(true);
     }
   }, []);
 
-  // Save to localStorage when state updates
+  // Save operational data to localStorage (never role/auth state)
   useEffect(() => {
     if (!isLoaded) return;
     try {
-      localStorage.setItem('fleetflow_role', role);
-      localStorage.setItem('fleetflow_driver_id', selectedDriverId);
       localStorage.setItem('fleetflow_warehouses', JSON.stringify(warehouses));
       localStorage.setItem('fleetflow_drivers', JSON.stringify(drivers));
       localStorage.setItem('fleetflow_vehicles', JSON.stringify(vehicles));
@@ -119,7 +167,7 @@ export const FleetProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     } catch (e) {
       console.error('Error saving data to localStorage', e);
     }
-  }, [role, selectedDriverId, warehouses, drivers, vehicles, shipments, isLoaded]);
+  }, [warehouses, drivers, vehicles, shipments, isLoaded]);
 
   const showToast = (message: string, type: 'success' | 'info' | 'error' = 'info') => {
     const id = Date.now() + Math.random();
@@ -133,12 +181,42 @@ export const FleetProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     setToasts((prev) => prev.filter((t) => t.id !== id));
   };
 
-  const setRole = (newRole: UserRole) => {
-    setRoleState(newRole);
-    showToast(`Switched view to ${newRole === 'admin' ? 'Fleet Dispatcher' : newRole === 'driver' ? 'Driver Portal' : 'Customer Tracker'} Mode`, 'info');
+  const resetFilters = () => setFilters(DEFAULT_FILTERS);
+
+  const adjustWarehouseLoad = (warehouseId: string, weightDeltaKg: number, countDelta: number) => {
+    const tonsDelta = weightDeltaKg / 1000;
+    setWarehouses((prev) =>
+      prev.map((wh) =>
+        wh.id === warehouseId
+          ? {
+              ...wh,
+              activeShipmentsCount: Math.max(0, wh.activeShipmentsCount + countDelta),
+              currentVolumeTons: Math.max(
+                0,
+                Math.round((wh.currentVolumeTons + tonsDelta) * 100) / 100
+              )
+            }
+          : wh
+      )
+    );
   };
 
-  const resetFilters = () => setFilters(DEFAULT_FILTERS);
+  const releaseDriverAndVehicle = (driverId?: string, vehicleId?: string) => {
+    if (driverId) {
+      setDrivers((prev) =>
+        prev.map((d) =>
+          d.id === driverId ? { ...d, status: 'On Duty', assignedVehicleId: undefined } : d
+        )
+      );
+    }
+    if (vehicleId) {
+      setVehicles((prev) =>
+        prev.map((v) =>
+          v.id === vehicleId ? { ...v, status: 'Idle', assignedDriverId: undefined } : v
+        )
+      );
+    }
+  };
 
   // Dispatcher Actions
   const createShipment = (
@@ -147,6 +225,11 @@ export const FleetProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       'id' | 'trackingNumber' | 'dispatchedAt' | 'status' | 'currentLocation' | 'proofOfDelivery'
     >
   ) => {
+    if (!Number.isInteger(data.weightKg) || data.weightKg < 1 || data.weightKg > 40000) {
+      showToast('Cargo weight must be a whole number between 1 and 40,000 kg', 'error');
+      return;
+    }
+
     const trackingNumber = `FF-${Math.floor(90000 + Math.random() * 9000)}`;
     const newShipment: Shipment = {
       ...data,
@@ -158,11 +241,7 @@ export const FleetProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     };
 
     setShipments((prev) => [newShipment, ...prev]);
-
-    // Update warehouse volume and active shipment count
-    setWarehouses((prev) =>
-      prev.map((wh) => (wh.id === data.originWarehouseId ? { ...wh, activeShipmentsCount: wh.activeShipmentsCount + 1 } : wh))
-    );
+    adjustWarehouseLoad(data.originWarehouseId, data.weightKg, 1);
 
     showToast(`Shipment #${newShipment.trackingNumber} created and assigned tracking code`, 'success');
   };
@@ -243,25 +322,283 @@ export const FleetProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       )
     );
 
-    // Update driver total deliveries
+    // Update driver total deliveries and release fleet assets
     if (targetShipment.driverId) {
       setDrivers((prev) =>
-        prev.map((d) => (d.id === targetShipment.driverId ? { ...d, totalDeliveries: d.totalDeliveries + 1, status: 'On Duty' } : d))
+        prev.map((d) =>
+          d.id === targetShipment.driverId
+            ? { ...d, totalDeliveries: d.totalDeliveries + 1, status: 'On Duty', assignedVehicleId: undefined }
+            : d
+        )
       );
     }
-
     if (targetShipment.vehicleId) {
-      setVehicles((prev) =>
-        prev.map((v) => (v.id === targetShipment.vehicleId ? { ...v, status: 'Idle' } : v))
-      );
+      releaseDriverAndVehicle(undefined, targetShipment.vehicleId);
     }
+    adjustWarehouseLoad(targetShipment.originWarehouseId, -targetShipment.weightKg, -1);
 
     showToast(`Proof of delivery recorded! Shipment #${targetShipment.trackingNumber} delivered.`, 'success');
+  };
+
+  const unassignShipment = (shipmentId: string) => {
+    const target = shipments.find((s) => s.id === shipmentId);
+    if (!target || target.status === 'Delivered' || target.status === 'Cancelled') return;
+
+    releaseDriverAndVehicle(target.driverId, target.vehicleId);
+    setShipments((prev) =>
+      prev.map((shp) =>
+        shp.id === shipmentId
+          ? {
+              ...shp,
+              driverId: undefined,
+              driverName: undefined,
+              driverPhone: undefined,
+              vehicleId: undefined,
+              vehiclePlate: undefined,
+              vehicleModel: undefined,
+              status: 'Pending Assignment'
+            }
+          : shp
+      )
+    );
+    showToast(`Unassigned driver & vehicle from #${target.trackingNumber}`, 'info');
+  };
+
+  const reassignShipment = (shipmentId: string, driverId: string, vehicleId: string) => {
+    const target = shipments.find((s) => s.id === shipmentId);
+    if (!target || target.status === 'Delivered' || target.status === 'Cancelled') return;
+
+    releaseDriverAndVehicle(target.driverId, target.vehicleId);
+    assignDriverAndVehicle(shipmentId, driverId, vehicleId);
+  };
+
+  const autoAssignBestMatch = (shipmentId: string): boolean => {
+    const target = shipments.find((s) => s.id === shipmentId);
+    if (!target) return false;
+
+    const availableDriver =
+      drivers.find((d) => d.status === 'On Duty') ??
+      drivers.find((d) => d.status !== 'In Transit');
+    const availableVehicle =
+      vehicles.find(
+        (v) =>
+          v.status === 'Idle' &&
+          v.locationCity.toLowerCase() === target.originCity.toLowerCase() &&
+          v.fuelPercent >= 25 &&
+          v.healthPercent >= 50
+      ) ??
+      vehicles.find((v) => v.status === 'Idle' && v.fuelPercent >= 25 && v.healthPercent >= 50);
+
+    if (!availableDriver || !availableVehicle) {
+      showToast('No available driver or roadworthy idle vehicle found for auto-assign', 'error');
+      return false;
+    }
+
+    if (target.driverId || target.vehicleId) {
+      releaseDriverAndVehicle(target.driverId, target.vehicleId);
+    }
+    assignDriverAndVehicle(shipmentId, availableDriver.id, availableVehicle.id);
+    return true;
+  };
+
+  const reportDelay = (shipmentId: string, newEstimatedArrival: string, reason: string) => {
+    const target = shipments.find((s) => s.id === shipmentId);
+    if (!target || target.status === 'Delivered' || target.status === 'Cancelled') return;
+
+    setShipments((prev) =>
+      prev.map((shp) =>
+        shp.id === shipmentId
+          ? {
+              ...shp,
+              status: 'Delayed',
+              estimatedArrival: newEstimatedArrival.trim() || shp.estimatedArrival,
+              delayReason: reason.trim() || 'Operational delay reported'
+            }
+          : shp
+      )
+    );
+    showToast(`Delay reported for #${target.trackingNumber}`, 'info');
+  };
+
+  const cancelShipment = (shipmentId: string, reason: string) => {
+    const target = shipments.find((s) => s.id === shipmentId);
+    if (!target || target.status === 'Delivered' || target.status === 'Cancelled') return;
+
+    releaseDriverAndVehicle(target.driverId, target.vehicleId);
+    adjustWarehouseLoad(target.originWarehouseId, -target.weightKg, -1);
+
+    const cancelledAt = new Date().toISOString().replace('T', ' ').slice(0, 16);
+    setShipments((prev) =>
+      prev.map((shp) =>
+        shp.id === shipmentId
+          ? {
+              ...shp,
+              status: 'Cancelled',
+              cancellationReason: reason.trim() || 'Cancelled by dispatcher',
+              cancelledAt
+            }
+          : shp
+      )
+    );
+    showToast(`Shipment #${target.trackingNumber} cancelled`, 'info');
   };
 
   const updateVehicleStatus = (vehicleId: string, status: VehicleStatus) => {
     setVehicles((prev) => prev.map((v) => (v.id === vehicleId ? { ...v, status } : v)));
     showToast(`Vehicle status updated to ${status}`, 'info');
+  };
+
+  const refuelVehicle = (vehicleId: string, amount?: number) => {
+    if (amount !== undefined && (!Number.isFinite(amount) || amount <= 0 || amount > 100)) {
+      showToast('Invalid refuel amount', 'error');
+      return;
+    }
+    setVehicles((prev) =>
+      prev.map((v) =>
+        v.id === vehicleId
+          ? { ...v, fuelPercent: Math.min(100, amount !== undefined ? v.fuelPercent + amount : 100) }
+          : v
+      )
+    );
+    showToast('Vehicle refueled successfully', 'success');
+  };
+
+  const completeMaintenance = (vehicleId: string) => {
+    setVehicles((prev) =>
+      prev.map((v) =>
+        v.id === vehicleId ? { ...v, healthPercent: 100, status: 'Idle' } : v
+      )
+    );
+    showToast('Maintenance completed — vehicle is now Idle and at 100% health', 'success');
+  };
+
+  const addDriver = (
+    data: Omit<Driver, 'id' | 'totalDeliveries' | 'onTimeRate' | 'rating' | 'status'>
+  ) => {
+    const newDriver: Driver = {
+      ...data,
+      id: `drv-${Date.now()}`,
+      rating: 5.0,
+      totalDeliveries: 0,
+      onTimeRate: 100,
+      status: 'On Duty'
+    };
+    setDrivers((prev) => [...prev, newDriver]);
+    showToast(`Added driver ${newDriver.name} to roster`, 'success');
+  };
+
+  const addVehicle = (data: Omit<Vehicle, 'id' | 'status'>) => {
+    const newVehicle: Vehicle = {
+      ...data,
+      id: `veh-${Date.now()}`,
+      status: 'Idle'
+    };
+    setVehicles((prev) => [...prev, newVehicle]);
+    showToast(`Added vehicle ${newVehicle.plateNumber} to fleet`, 'success');
+  };
+
+  const getFleetAnalytics = (): FleetAnalytics => {
+    const activeShipmentsList = shipments.filter(
+      (s) => s.status !== 'Delivered' && s.status !== 'Cancelled'
+    );
+    const totalCap = warehouses.reduce((sum, w) => sum + w.totalCapacityTons, 0);
+    const totalVol = warehouses.reduce((sum, w) => sum + w.currentVolumeTons, 0);
+    const avgOnTime =
+      drivers.length > 0
+        ? Math.round((drivers.reduce((sum, d) => sum + d.onTimeRate, 0) / drivers.length) * 10) / 10
+        : 0;
+
+    return {
+      totalShipments: shipments.length,
+      activeShipments: activeShipmentsList.length,
+      deliveredShipments: shipments.filter((s) => s.status === 'Delivered').length,
+      delayedShipments: shipments.filter((s) => s.status === 'Delayed').length,
+      cancelledShipments: shipments.filter((s) => s.status === 'Cancelled').length,
+      totalWeightInTransitKg: activeShipmentsList.reduce((sum, s) => sum + s.weightKg, 0),
+      averageDriverOnTimeRate: avgOnTime,
+      warehouseUtilizationPercent: totalCap > 0 ? Math.round((totalVol / totalCap) * 1000) / 10 : 0,
+      lowFuelVehiclesCount: vehicles.filter((v) => v.fuelPercent < 30).length,
+      maintenanceVehiclesCount: vehicles.filter((v) => v.status === 'In Maintenance').length
+    };
+  };
+
+  const exportShipmentsToCsv = (targetShipments?: Shipment[]) => {
+    const rows = targetShipments ?? filteredShipments;
+    const escapeCsv = (val: unknown) => {
+      let str = String(val ?? '');
+      if (/^[=+\-@\t\r]/.test(str)) {
+        str = `'${str}`;
+      }
+      return `"${str.replace(/"/g, '""')}"`;
+    };
+    const headers = [
+      'Tracking Number',
+      'Status',
+      'Priority',
+      'Sender',
+      'Consignee',
+      'Origin City',
+      'Destination City',
+      'Weight (kg)',
+      'Driver',
+      'Vehicle Plate',
+      'Dispatched At',
+      'Estimated Arrival'
+    ];
+    const csvLines = [
+      headers.map(escapeCsv).join(','),
+      ...rows.map((s) =>
+        [
+          s.trackingNumber,
+          s.status,
+          s.priority,
+          s.senderName,
+          s.consigneeName,
+          s.originCity,
+          s.destinationCity,
+          s.weightKg,
+          s.driverName ?? 'Unassigned',
+          s.vehiclePlate ?? 'Unassigned',
+          s.dispatchedAt,
+          s.estimatedArrival
+        ]
+          .map(escapeCsv)
+          .join(',')
+      )
+    ];
+
+    const blob = new Blob([csvLines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.setAttribute('download', `fleetflow-shipments-${new Date().toISOString().slice(0, 10)}.csv`);
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
+
+    showToast(`Exported ${rows.length} shipment(s) to CSV`, 'success');
+  };
+
+  const resetDemoData = () => {
+    try {
+      [
+        'fleetflow_role',
+        'fleetflow_driver_id',
+        'fleetflow_warehouses',
+        'fleetflow_drivers',
+        'fleetflow_vehicles',
+        'fleetflow_shipments'
+      ].forEach((k) => localStorage.removeItem(k));
+    } catch (e) {
+      console.error('Error clearing localStorage', e);
+    }
+    setWarehouses(INITIAL_WAREHOUSES);
+    setDrivers(INITIAL_DRIVERS);
+    setVehicles(INITIAL_VEHICLES);
+    setShipments(INITIAL_SHIPMENTS);
+    setFilters(DEFAULT_FILTERS);
+    showToast('Demo data restored to initial state', 'info');
   };
 
   // Filtered shipments
@@ -286,7 +623,10 @@ export const FleetProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     <FleetContext.Provider
       value={{
         role,
-        setRole,
+        authenticated,
+        sessionEmail,
+        refreshSession,
+        logout,
         selectedDriverId,
         setSelectedDriverId,
         shipments,
@@ -299,9 +639,21 @@ export const FleetProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         resetFilters,
         createShipment,
         assignDriverAndVehicle,
+        unassignShipment,
+        reassignShipment,
+        autoAssignBestMatch,
         updateShipmentStatus,
+        reportDelay,
+        cancelShipment,
         submitProofOfDelivery,
         updateVehicleStatus,
+        refuelVehicle,
+        completeMaintenance,
+        addDriver,
+        addVehicle,
+        getFleetAnalytics,
+        exportShipmentsToCsv,
+        resetDemoData,
         showToast,
         removeToast,
         filteredShipments

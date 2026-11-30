@@ -17,27 +17,38 @@ import {
   Navigation,
   ShieldCheck,
   MapPin,
-  Sparkles
+  Sparkles,
+  Download,
+  RefreshCw
 } from 'lucide-react';
 import Link from 'next/link';
 
 export default function HomePage() {
-  const { filteredShipments, shipments, filters, setFilters, resetFilters, role } = useFleetContext();
+  const {
+    filteredShipments,
+    shipments,
+    filters,
+    setFilters,
+    resetFilters,
+    role,
+    exportShipmentsToCsv,
+    resetDemoData
+  } = useFleetContext();
   const [selectedShipment, setSelectedShipment] = useState<Shipment | null>(null);
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
 
   return (
     <div className="space-y-12">
-      
+
       {/* Hero Banner */}
       <section className="relative rounded-3xl overflow-hidden p-8 sm:p-12 border border-slate-800 bg-gradient-to-br from-slate-900 via-amber-950/30 to-slate-900 shadow-2xl">
-        
+
         {/* Ambient Glow */}
         <div className="absolute -top-24 -right-24 w-96 h-96 bg-amber-500/10 rounded-full blur-3xl pointer-events-none" />
         <div className="absolute -bottom-24 -left-24 w-96 h-96 bg-cyan-500/10 rounded-full blur-3xl pointer-events-none" />
 
         <div className="relative z-10 max-w-3xl space-y-6">
-          
+
           <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-xs font-semibold bg-amber-500/10 text-amber-300 border border-amber-500/20">
             <Sparkles className="w-3.5 h-3.5 text-amber-400" />
             <span>End-to-End Delivery Fleet Control Center</span>
@@ -51,25 +62,33 @@ export default function HomePage() {
             FleetFlow provides complete operational command over delivery routes, truck telemetry, driver assignments, and automated proof of delivery.
           </p>
 
-          {/* Quick Action Buttons */}
-          <div className="flex flex-wrap items-center gap-3 pt-2">
-            {role === 'admin' && (
+          {/* Single Clear Primary Call to Action */}
+          <div className="flex flex-wrap items-center gap-4 pt-2">
+            {role === 'admin' ? (
               <button
                 onClick={() => setIsCreateModalOpen(true)}
-                className="flex items-center gap-2 px-5 py-2.5 rounded-2xl text-xs font-bold bg-gradient-to-r from-amber-500 to-orange-600 text-white shadow-lg shadow-amber-500/25 hover:brightness-110 transition-all"
+                className="flex items-center gap-2 px-6 py-3 rounded-2xl text-sm font-bold bg-gradient-to-r from-amber-500 to-orange-600 text-white shadow-lg shadow-amber-500/25 hover:brightness-110 transition-all"
               >
                 <PlusCircle className="w-4 h-4" />
                 Dispatch New Shipment
               </button>
+            ) : role === 'driver' ? (
+              <Link
+                href="/driver/dashboard"
+                className="flex items-center gap-2 px-6 py-3 rounded-2xl text-sm font-bold bg-gradient-to-r from-amber-500 to-orange-600 text-white shadow-lg shadow-amber-500/25 hover:brightness-110 transition-all"
+              >
+                <UserCheck className="w-4 h-4" />
+                Open Driver Portal
+              </Link>
+            ) : (
+              <Link
+                href="/track"
+                className="flex items-center gap-2 px-6 py-3 rounded-2xl text-sm font-bold bg-gradient-to-r from-cyan-500 to-teal-600 text-white shadow-lg shadow-cyan-500/25 hover:brightness-110 transition-all"
+              >
+                <Navigation className="w-4 h-4" />
+                Track Your Shipment
+              </Link>
             )}
-
-            <Link
-              href="/admin/fleet"
-              className="flex items-center gap-2 px-5 py-2.5 rounded-2xl text-xs font-semibold bg-slate-900 hover:bg-slate-800 text-slate-200 border border-slate-800 transition-all"
-            >
-              <Truck className="w-4 h-4 text-cyan-400" />
-              Manage Fleet & Vehicles
-            </Link>
           </div>
 
         </div>
@@ -122,10 +141,10 @@ export default function HomePage() {
 
       {/* Active Shipments Section */}
       <div className="space-y-6">
-        
+
         {/* Controls & Filter Bar */}
         <div className="flex flex-col sm:flex-row gap-4 items-stretch sm:items-center justify-between bg-slate-900/60 p-4 rounded-3xl border border-slate-800 backdrop-blur-xl">
-          
+
           {/* Search Input */}
           <div className="relative flex-1 max-w-md">
             <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
@@ -151,6 +170,8 @@ export default function HomePage() {
               <option value="Picked Up">Picked Up</option>
               <option value="Pending Assignment">Pending Assignment</option>
               <option value="Delivered">Delivered</option>
+              <option value="Delayed">Delayed</option>
+              <option value="Cancelled">Cancelled</option>
             </select>
 
             <select
@@ -172,6 +193,25 @@ export default function HomePage() {
                 title="Reset Filters"
               >
                 <RotateCcw className="w-4 h-4" />
+              </button>
+            )}
+
+            <button
+              onClick={() => exportShipmentsToCsv()}
+              className="flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-cyan-300 hover:text-white rounded-xl bg-slate-950 hover:bg-cyan-600/20 border border-slate-800 hover:border-cyan-500/40 transition-colors"
+              title="Export filtered shipments to CSV"
+            >
+              <Download className="w-3.5 h-3.5" />
+              <span className="hidden md:inline">Export CSV</span>
+            </button>
+
+            {role === 'admin' && (
+              <button
+                onClick={resetDemoData}
+                className="p-2 text-slate-400 hover:text-rose-400 rounded-xl bg-slate-950 border border-slate-800 transition-colors"
+                title="Reset Demo Data"
+              >
+                <RefreshCw className="w-4 h-4" />
               </button>
             )}
           </div>

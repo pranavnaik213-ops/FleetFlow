@@ -20,7 +20,8 @@ export const Navbar: React.FC = () => {
   const router = useRouter();
   const {
     role,
-    setRole,
+    authenticated,
+    logout,
     drivers,
     selectedDriverId,
     setSelectedDriverId,
@@ -33,7 +34,6 @@ export const Navbar: React.FC = () => {
   const handleQuickTrack = (e: React.FormEvent) => {
     e.preventDefault();
     if (searchCode.trim()) {
-      setRole('customer');
       router.push(`/track?code=${encodeURIComponent(searchCode.trim())}`);
     }
   };
@@ -77,46 +77,48 @@ export const Navbar: React.FC = () => {
         {/* Right Action Bar */}
         <div className="flex items-center gap-3">
           
-          {/* 3-Way Role Switcher Pill */}
-          <div className="flex items-center bg-slate-900 border border-slate-800 p-1 rounded-xl shadow-inner">
-            <button
-              onClick={() => setRole('admin')}
-              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${
+          {/* Authenticated Role Badge & Sign In / Sign Out */}
+          <div className="flex items-center gap-2 bg-slate-900 border border-slate-800 p-1 rounded-xl shadow-inner">
+            <span
+              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold ${
                 role === 'admin'
-                  ? 'bg-amber-600 text-white shadow-sm'
-                  : 'text-slate-400 hover:text-slate-200'
+                  ? 'bg-amber-600 text-white'
+                  : role === 'driver'
+                  ? 'bg-orange-600 text-white'
+                  : 'bg-cyan-600/20 text-cyan-300 border border-cyan-500/30'
               }`}
-              title="Fleet Dispatcher View"
             >
-              <ShieldCheck className="w-3.5 h-3.5" />
-              <span className="hidden lg:inline">Dispatcher</span>
-            </button>
+              {role === 'admin' ? (
+                <ShieldCheck className="w-3.5 h-3.5" />
+              ) : role === 'driver' ? (
+                <UserCheck className="w-3.5 h-3.5" />
+              ) : (
+                <Navigation className="w-3.5 h-3.5" />
+              )}
+              <span className="hidden lg:inline">
+                {role === 'admin' ? 'Dispatcher' : role === 'driver' ? 'Driver' : 'Public Tracker'}
+              </span>
+            </span>
 
-            <button
-              onClick={() => setRole('driver')}
-              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${
-                role === 'driver'
-                  ? 'bg-orange-600 text-white shadow-sm'
-                  : 'text-slate-400 hover:text-slate-200'
-              }`}
-              title="Driver Portal View"
-            >
-              <UserCheck className="w-3.5 h-3.5" />
-              <span className="hidden lg:inline">Driver</span>
-            </button>
-
-            <button
-              onClick={() => setRole('customer')}
-              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all ${
-                role === 'customer'
-                  ? 'bg-cyan-600 text-white shadow-sm'
-                  : 'text-slate-400 hover:text-slate-200'
-              }`}
-              title="Customer Public Tracker"
-            >
-              <Navigation className="w-3.5 h-3.5" />
-              <span className="hidden lg:inline">Customer</span>
-            </button>
+            {authenticated ? (
+              <button
+                onClick={async () => {
+                  await logout();
+                  router.push('/');
+                  router.refresh();
+                }}
+                className="px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-300 hover:text-white hover:bg-slate-800 transition-colors"
+              >
+                Sign Out
+              </button>
+            ) : (
+              <Link
+                href="/login"
+                className="px-3 py-1.5 rounded-lg text-xs font-bold bg-amber-600 hover:bg-amber-500 text-white transition-colors"
+              >
+                Sign In
+              </Link>
+            )}
           </div>
 
           {/* Active Driver Selector when in Driver Mode */}

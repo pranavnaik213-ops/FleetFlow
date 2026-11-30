@@ -15,7 +15,7 @@ const STAGES: ShipmentStatus[] = [
 ];
 
 function TrackContent() {
-  const { shipments } = useFleetContext();
+  const { shipments, role, selectedDriverId } = useFleetContext();
   const searchParams = useSearchParams();
   const queryCode = searchParams.get('code') || '';
 
@@ -41,6 +41,9 @@ function TrackContent() {
   };
 
   const currentStep = activeShipment ? STAGES.indexOf(activeShipment.status) : -1;
+  const canViewSensitivePii =
+    !!activeShipment &&
+    (role === 'admin' || (role === 'driver' && activeShipment.driverId === selectedDriverId));
 
   return (
     <div className="max-w-4xl mx-auto space-y-8">
@@ -191,7 +194,9 @@ function TrackContent() {
               </span>
               <p className="text-slate-300">Origin: <span className="font-semibold text-white">{activeShipment.originCity}</span></p>
               <p className="text-slate-300">Destination: <span className="font-semibold text-white">{activeShipment.destinationCity}</span></p>
-              <p className="text-slate-400">Address: {activeShipment.deliveryAddress}</p>
+              <p className="text-slate-400">
+                Address: {canViewSensitivePii ? activeShipment.deliveryAddress : `${activeShipment.destinationCity} (Redacted — Sign in to view)`}
+              </p>
             </div>
 
             <div className="p-4 bg-slate-950 rounded-2xl border border-slate-800 space-y-2">
@@ -202,7 +207,9 @@ function TrackContent() {
               {activeShipment.driverName ? (
                 <>
                   <p className="text-slate-200 font-bold">Driver: {activeShipment.driverName}</p>
-                  <p className="text-slate-400">Phone: {activeShipment.driverPhone}</p>
+                  <p className="text-slate-400">
+                    Phone: {canViewSensitivePii ? activeShipment.driverPhone : 'Protected (Sign in to view)'}
+                  </p>
                   <p className="text-cyan-300 font-semibold">Truck: {activeShipment.vehiclePlate} ({activeShipment.vehicleModel})</p>
                 </>
               ) : (

@@ -55,13 +55,19 @@ export const Footer: React.FC = () => {
       </div>
 
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6 border-t border-slate-900 flex flex-col sm:flex-row items-center justify-between gap-4">
-        <p className="text-slate-500">© 2026 FleetFlow Logistics Platform. Built for CODSOFT Task 5.</p>
-        <div className="flex items-center gap-4 text-slate-500">
-          <span className="flex items-center gap-1 hover:text-slate-300 transition-colors">
+        <p className="text-slate-400">© 2026 FleetFlow Logistics Platform. All rights reserved.</p>
+        <div className="flex flex-wrap items-center gap-4 text-slate-400">
+          <Link href="/privacy" className="hover:text-amber-400 transition-colors">
+            Privacy Policy
+          </Link>
+          <Link href="/terms" className="hover:text-amber-400 transition-colors">
+            Terms &amp; Conditions
+          </Link>
+          <span className="flex items-center gap-1 hover:text-slate-200 transition-colors">
             <ShieldCheck className="w-3.5 h-3.5 text-amber-400" />
             Verified Dispatchers
           </span>
-          <span className="flex items-center gap-1 hover:text-slate-300 transition-colors">
+          <span className="flex items-center gap-1 hover:text-slate-200 transition-colors">
             <Navigation className="w-3.5 h-3.5 text-cyan-400" />
             Nationwide Route Network
           </span>
