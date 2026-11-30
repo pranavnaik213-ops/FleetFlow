@@ -1,12 +1,17 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
+import gsap from 'gsap';
+import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { useFleetContext } from '@/context/FleetContext';
 import { Shipment, ShipmentStatus, PriorityLevel } from '@/types';
 import { ShipmentCard } from '@/components/ShipmentCard';
 import { FleetTelemetryCards } from '@/components/FleetTelemetryCards';
 import { ShipmentDetailsModal } from '@/components/ShipmentDetailsModal';
 import { CreateShipmentModal } from '@/components/CreateShipmentModal';
+import { Fleet3DScene } from '@/components/Fleet3DScene';
+
+gsap.registerPlugin(ScrollTrigger);
 import {
   Truck,
   PlusCircle,
@@ -36,53 +41,83 @@ export default function HomePage() {
   } = useFleetContext();
   const [selectedShipment, setSelectedShipment] = useState<Shipment | null>(null);
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
+  const pageRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (prefersReducedMotion || !pageRef.current) return;
+
+    const ctx = gsap.context(() => {
+      gsap.from('.scroll-reveal-section', {
+        y: 20,
+        opacity: 0,
+        duration: 0.55,
+        stagger: 0.12,
+        ease: 'power2.out',
+        clearProps: 'transform,opacity',
+        scrollTrigger: {
+          trigger: '.scroll-reveal-section',
+          start: 'top 88%',
+          once: true
+        }
+      });
+    }, pageRef);
+
+    return () => ctx.revert();
+  }, []);
 
   return (
-    <div className="space-y-8">
+    <div ref={pageRef} className="space-y-8">
 
-      {/* Hero Banner — quiet surface, crisp type, single primary action */}
+      {/* Asymmetric Split Hero — copy left, interactive Three.js 3D freight network right */}
       <section className="rounded-2xl p-6 sm:p-10 border border-white/[0.08] bg-slate-900/90">
-        <div className="max-w-3xl space-y-5">
-          <div className="inline-flex items-center gap-2 text-xs font-medium text-amber-400">
-            <span className="w-2 h-2 rounded-full bg-amber-400" aria-hidden="true" />
-            <span>Fleet dispatch &amp; route control</span>
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+          <div className="lg:col-span-6 space-y-5">
+            <div className="inline-flex items-center gap-2 text-xs font-medium text-amber-400">
+              <span className="w-2 h-2 rounded-full bg-amber-400" aria-hidden="true" />
+              <span>Fleet dispatch &amp; route control</span>
+            </div>
+
+            <h1 className="text-3xl sm:text-4xl font-semibold tracking-tight text-slate-50 leading-tight">
+              Real-Time Logistics &amp; Fleet Dispatching
+            </h1>
+
+            <p className="text-sm sm:text-base text-slate-300 leading-relaxed max-w-xl">
+              Coordinate delivery routes, monitor truck telemetry, assign drivers, and verify proof of delivery from one dispatch board.
+            </p>
+
+            {/* Single Clear Primary Call to Action */}
+            <div className="flex flex-wrap items-center gap-4 pt-1">
+              {role === 'admin' ? (
+                <button
+                  onClick={() => setIsCreateModalOpen(true)}
+                  className="cursor-pointer inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-semibold bg-amber-500 hover:bg-amber-400 text-slate-950 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-900"
+                >
+                  <PlusCircle className="w-4 h-4" strokeWidth={1.75} />
+                  Dispatch New Shipment
+                </button>
+              ) : role === 'driver' ? (
+                <Link
+                  href="/driver/dashboard"
+                  className="cursor-pointer inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-semibold bg-amber-500 hover:bg-amber-400 text-slate-950 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-900"
+                >
+                  <UserCheck className="w-4 h-4" strokeWidth={1.75} />
+                  Open Driver Portal
+                </Link>
+              ) : (
+                <Link
+                  href="/track"
+                  className="cursor-pointer inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-semibold bg-amber-500 hover:bg-amber-400 text-slate-950 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-900"
+                >
+                  <Navigation className="w-4 h-4" strokeWidth={1.75} />
+                  Track Your Shipment
+                </Link>
+              )}
+            </div>
           </div>
 
-          <h1 className="text-3xl sm:text-4xl font-semibold tracking-tight text-slate-50 leading-tight">
-            Real-Time Logistics &amp; Fleet Dispatching
-          </h1>
-
-          <p className="text-sm sm:text-base text-slate-300 leading-relaxed max-w-2xl">
-            Coordinate delivery routes, monitor truck telemetry, assign drivers, and verify proof of delivery from one dispatch board.
-          </p>
-
-          {/* Single Clear Primary Call to Action */}
-          <div className="flex flex-wrap items-center gap-4 pt-1">
-            {role === 'admin' ? (
-              <button
-                onClick={() => setIsCreateModalOpen(true)}
-                className="cursor-pointer inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-semibold bg-amber-500 hover:bg-amber-400 text-slate-950 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-900"
-              >
-                <PlusCircle className="w-4 h-4" strokeWidth={1.75} />
-                Dispatch New Shipment
-              </button>
-            ) : role === 'driver' ? (
-              <Link
-                href="/driver/dashboard"
-                className="cursor-pointer inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-semibold bg-amber-500 hover:bg-amber-400 text-slate-950 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-900"
-              >
-                <UserCheck className="w-4 h-4" strokeWidth={1.75} />
-                Open Driver Portal
-              </Link>
-            ) : (
-              <Link
-                href="/track"
-                className="cursor-pointer inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-semibold bg-amber-500 hover:bg-amber-400 text-slate-950 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-900"
-              >
-                <Navigation className="w-4 h-4" strokeWidth={1.75} />
-                Track Your Shipment
-              </Link>
-            )}
+          <div className="lg:col-span-6">
+            <Fleet3DScene />
           </div>
         </div>
       </section>
@@ -129,10 +164,12 @@ export default function HomePage() {
       )}
 
       {/* Operational Telemetry Metrics */}
-      <FleetTelemetryCards />
+      <div className="scroll-reveal-section">
+        <FleetTelemetryCards />
+      </div>
 
       {/* Active Shipments Section */}
-      <div className="space-y-6">
+      <div className="scroll-reveal-section space-y-6">
 
         {/* Controls & Filter Bar */}
         <div className="flex flex-col sm:flex-row gap-4 items-stretch sm:items-center justify-between bg-slate-900/60 p-4 rounded-3xl border border-slate-800 backdrop-blur-xl">

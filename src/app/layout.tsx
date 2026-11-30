@@ -6,6 +6,7 @@ import { ToastContainer } from '@/components/Toast';
 import { Footer } from '@/components/Footer';
 import { CookieConsentBanner } from '@/components/CookieConsentBanner';
 import { AnalyticsTracker } from '@/components/AnalyticsTracker';
+import { SmoothScrollProvider } from '@/components/SmoothScrollProvider';
 
 const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://fleetflow.example.com';
 
@@ -66,14 +67,16 @@ export default function RootLayout({
     <html lang="en" className="dark">
       <body className="bg-[#090d16] text-slate-100 min-h-screen flex flex-col selection:bg-amber-500 selection:text-slate-950 antialiased">
         <FleetProvider>
-          <AnalyticsTracker />
-          <Navbar />
-          <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8">
-            {children}
-          </main>
-          <Footer />
-          <CookieConsentBanner />
-          <ToastContainer />
+          <SmoothScrollProvider>
+            <AnalyticsTracker />
+            <Navbar />
+            <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8">
+              {children}
+            </main>
+            <Footer />
+            <CookieConsentBanner />
+            <ToastContainer />
+          </SmoothScrollProvider>
         </FleetProvider>
       </body>
     </html>
